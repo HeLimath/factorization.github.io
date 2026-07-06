@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>인수분해 무한 배틀</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX CDN (수식을 아름답게 렌더링하기 위한 라이브러리) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" onload="renderMath()"></script>
+    <style>
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        /* 부드러운 전환 효과 */
+        .transition-all {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8b2c1;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-sky-50 via-indigo-50 to-emerald-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-200">
+
+    <!-- 상단 헤더 내비게이션 -->
+    <header class="bg-white/95 backdrop-blur border-b border-indigo-100 py-4 px-8 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <span class="bg-gradient-to-r from-amber-400 to-orange-400 text-slate-900 px-3 py-1 rounded-full font-black text-xs tracking-wider shadow-sm">무한 모드</span>
+                <div>
+                    <h1 class="font-extrabold text-xl text-indigo-900 tracking-tight">인수분해 무한 배틀</h1>
+                    <p class="text-xs text-indigo-500/80 font-medium">20개의 오리지널 수식 풀에서 무작위로 계속해서 출제되는 무제한 연습장</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <!-- 트레이닝 타이머 -->
+                <div class="flex items-center gap-2 bg-indigo-50/80 px-4 py-2 rounded-2xl text-indigo-700 font-bold border border-indigo-100">
+                    <svg class="w-5 h-5 text-indigo-500 animate-spin" style="animation-duration: 4s;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span id="timer-display" class="font-mono text-base">00:00</span>
+                </div>
+                <button onclick="resetAll()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/50 px-4 py-2 rounded-2xl text-sm font-bold transition-all flex items-center gap-2 active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18.5M7 13H4v3"></path></svg>
+                    처음부터 다시하기
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 레이아웃 -->
+    <main class="max-w-7xl w-full mx-auto px-6 py-8 flex-1 grid grid-cols-12 gap-6 items-start">
+        
+        <!-- 좌측 영역: 도전자 현황 및 통계 정보 (Col: 4) -->
+        <section class="col-span-4 flex flex-col gap-6 sticky top-24">
+            
+            <!-- 도전자 카드 (완전 독립 롤링 모드) -->
+            <div class="bg-gradient-to-br from-amber-400 via-orange-400 to-amber-500 rounded-3xl p-6 text-slate-900 shadow-lg border border-amber-300 flex flex-col gap-5">
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-black text-amber-950/70 uppercase tracking-widest">CHALLENGER SYSTEM</span>
+                    <span class="bg-white/40 text-slate-900 px-3 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-1.5 border border-white/20">
+                        <span class="w-2 h-2 rounded-full bg-slate-900 animate-ping"></span>
+                        STAND-ALONE
+                    </span>
+                </div>
+                
+                <div class="flex items-center justify-between bg-white/90 p-4 rounded-2xl border border-white/40 shadow-inner">
+                    <div class="flex items-center gap-3" id="challenger-container">
+                        <span class="text-3xl">🎮</span>
+                        <div>
+                            <span class="text-xs text-amber-900 font-bold block">매칭 대기중</span>
+                            <div class="text-lg font-black text-slate-900 flex items-center gap-1.5">
+                                도전자 : 
+                                <span class="text-3xl text-indigo-700 font-black tracking-wider drop-shadow-sm" id="challenger-num">1</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="rollChallenger()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-3 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 shadow-md active:scale-95">
+                        🎲 롤링 (C)
+                    </button>
+                </div>
+                
+                <p class="text-xs text-amber-950/80 font-medium leading-relaxed bg-white/30 p-3 rounded-xl border border-white/10 text-center">
+                    ※ 도전자 상태는 수식 매칭과 관계없이<br>언제든 독립적으로 롤링할 수 있습니다!
+                </p>
+            </div>
+
+            <!-- 현재 세션 단순 트레이닝 정보 -->
+            <div class="bg-white rounded-2xl border border-indigo-100 p-5 shadow-sm flex flex-col gap-3">
+                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">나의 트레이닝 정보</h2>
+                <div class="grid grid-cols-2 gap-3 text-center">
+                    <div class="bg-indigo-50/50 border border-indigo-100/50 p-3 rounded-xl">
+                        <div class="text-[11px] text-indigo-600 font-extrabold">도전 횟수</div>
+                        <div class="text-2xl font-black text-indigo-900 mt-1" id="stat-solved-count">1</div>
+                    </div>
+                    <div class="bg-emerald-50/50 border border-emerald-100/50 p-3 rounded-xl">
+                        <div class="text-[11px] text-emerald-600 font-extrabold">인수분해 문제 풀</div>
+                        <div class="text-2xl font-black text-emerald-900 mt-1">20개</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 트레이닝 안내 가이드 -->
+            <div class="bg-white/80 p-5 rounded-2xl border border-indigo-100/50 text-xs text-slate-500 flex flex-col gap-3 shadow-sm">
+                <div class="font-bold text-slate-700 flex items-center gap-1.5">
+                    💡 게임 규칙 안내
+                </div>
+                <ul class="list-disc list-inside space-y-2 leading-relaxed font-medium">
+                    <li>총 20개의 서로 다른 인수분해 문제가 랜덤 복원추출 방식으로 끊임없이 등장합니다.</li>
+                    <li>한번 출제된 문제도 다음 턴에 다시 등장할 수 있어 최적의 반복 훈련 기회를 제공합니다.</li>
+                    <li>노트 대용의 계산 필기를 위해 하단 메모패드를 자유롭게 이용해 보세요!</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- 우측 메인 풀이 영역: 문제 카드 & 연습장 (Col: 8) -->
+        <section class="col-span-8 flex flex-col gap-6">
+            
+            <!-- 문제 풀이 메인 카드 -->
+            <div class="bg-white rounded-3xl border border-indigo-100 p-10 shadow-md flex flex-col justify-between relative min-h-[430px]">
+                
+                <!-- 상단 헤더 -->
+                <div class="flex justify-between items-center border-b border-indigo-50/80 pb-4">
+                    <span class="bg-indigo-50 text-indigo-700 border border-indigo-100 px-3.5 py-1.5 rounded-full text-xs font-extrabold" id="problem-origin-tag">인수분해 배틀 트레이닝</span>
+                    <span class="text-xs font-semibold text-slate-400" id="main-progress-text">무한 트레이닝 중</span>
+                </div>
+
+                <!-- 문제 수식 노출 영역 -->
+                <div class="text-center my-8">
+                    <p class="text-slate-400 text-sm font-semibold mb-5">다음 다항식을 연습장에 푼 뒤 정답을 매칭해 보세요!</p>
+                    <div class="text-4xl font-extrabold text-slate-900 tracking-wide select-all" id="katex-question-box">
+                        <!-- Math 수식 영역 -->
+                    </div>
+                </div>
+
+                <!-- 정답 숨김/보임 영역 -->
+                <div class="h-24 flex items-center justify-center">
+                    <div id="katex-answer-box" class="w-full text-center py-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl text-2xl font-bold text-emerald-700 transition-all duration-300 opacity-0 transform translate-y-4 pointer-events-none">
+                        <!-- Math 정답 영역 -->
+                    </div>
+                </div>
+
+                <!-- 컨트롤 버튼 프레임워크 -->
+                <div class="flex gap-4 mt-6">
+                    <button id="toggle-ans-btn" onclick="toggleAnswer()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-xl font-bold transition-all shadow-md shadow-indigo-200 text-lg active:scale-[0.98]">
+                        정답 확인 (Space)
+                    </button>
+                    
+                    <button onclick="nextQuestion()" class="bg-amber-400 hover:bg-amber-300 text-slate-900 px-8 py-4 rounded-xl font-bold transition-all flex items-center justify-center gap-2 border border-amber-300 shadow-md shadow-amber-100 text-lg active:scale-[0.98]">
+                        다음 문제 생성 ➔ (Enter / →)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 메인 스크래치패드 (메모장 영역) -->
+            <div class="bg-white rounded-2xl border border-indigo-100 p-6 shadow-sm">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-sm font-bold text-slate-600 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        계산용 메모패드 (노트 대용으로 입력하세요)
+                    </h3>
+                    <button onclick="clearMemo()" class="text-xs text-slate-400 hover:text-rose-500 font-semibold transition-colors">전체 지우기</button>
+                </div>
+                <textarea id="scratchpad" class="w-full h-24 bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all resize-none text-slate-700" placeholder="자유롭게 풀이 식을 자판으로 작성하며 계산해 보세요. (예: (5x-1)^2)"></textarea>
+            </div>
+
+            <!-- 단축키 안내 풋터 -->
+            <div class="flex justify-between items-center text-xs text-slate-400 bg-white px-6 py-4 rounded-2xl border border-indigo-100/50 shadow-sm">
+                <span class="font-bold text-slate-500">⌨️ 편리한 플레이 단축키</span>
+                <div class="flex gap-4">
+                    <span><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded shadow-sm text-slate-600 font-bold">Space</kbd> 정답 확인</span>
+                    <span><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded shadow-sm text-slate-600 font-bold">Enter</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded shadow-sm text-slate-600 font-bold">→</kbd> 다음 문제</span>
+                    <span><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded shadow-sm text-slate-600 font-bold">C</kbd> 도전자 롤링</span>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        // 오리지널 문제 데이터셋 (총 20개)
+        const problemsData = [
+            { id: 1, mathQ: "25x^{2}-10x+1", mathA: "(5x-1)^{2}" },
+            { id: 2, mathQ: "a^{2}-4a+4", mathA: "(a-2)^{2}" },
+            { id: 3, mathQ: "-20x^{2}+9x-1", mathA: "-(4x-1)(5x-1)" },
+            { id: 4, mathQ: "4x^{2}+16x+16", mathA: "4(x+2)^{2}" },
+            { id: 5, mathQ: "-5x^{2}-17x-6", mathA: "-(5x+2)(x+3)" },
+            { id: 6, mathQ: "4a^{2}-1", mathA: "(2a+1)(2a-1)" },
+            { id: 7, mathQ: "16a^{2}-8a+1", mathA: "(4a-1)^{2}" },
+            { id: 8, mathQ: "4a^{2}+16a+16", mathA: "4(a+2)^{2}" },
+            { id: 9, mathQ: "9x^{2}-18x+9", mathA: "9(x-1)^{2}" },
+            { id: 10, mathQ: "-2x^{2}-x+10", mathA: "-(2x+5)(x-2)" },
+            { id: 11, mathQ: "16x^{2}+8x+1", mathA: "(4x+1)^{2}" },
+            { id: 12, mathQ: "-2a^{2}-6a-4", mathA: "-2(a+1)(a+2)" },
+            { id: 13, mathQ: "4x^{2}+4x+1", mathA: "(2x+1)^{2}" },
+            { id: 14, mathQ: "x^{2}+8x+15", mathA: "(x+5)(x+3)" },
+            { id: 15, mathQ: "a^{2}-a-6", mathA: "(a+2)(a-3)" },
+            { id: 16, mathQ: "x^{2}-8x+16", mathA: "(x-4)^{2}" },
+            { id: 17, mathQ: "a^{2}+2a+1", mathA: "(a+1)^{2}" },
+            { id: 18, mathQ: "3x^{2}+16x+5", mathA: "(3x+1)(x+5)" },
+            { id: 19, mathQ: "-2x^{2}+4x-2", mathA: "-2(x-1)^{2}" },
+            { id: 20, mathQ: "5x^{2}-45", mathA: "5(x+3)(x-3)" }
+        ];
+
+        // 상태 관리 변수들
+        let currentProblemIndex = -1; // 현재 떠 있는 문제의 데이터셋 인덱스
+        let isAnswerVisible = false; // 정답 표기 여부
+        let challengerNumber = 1; // 독립 도전자 넘버 (1~4)
+        let solvedCount = 0; // 누적 수식 매칭 횟수
+
+        // 타이머 관련 변수
+        let timerSeconds = 0;
+        let timerInterval = null;
+
+        // 수식 렌더링 호출
+        function renderMath() {
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false}
+                    ],
+                    throwOnError : false
+                });
+            }
+        }
+
+        // 타이머 시동 및 업데이트
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerSeconds = 0;
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+            const s = String(timerSeconds % 60).padStart(2, '0');
+            document.getElementById("timer-display").innerText = `${m}:${s}`;
+        }
+
+        // 독립 도전자 번호 변경 (C 키 또는 버튼 클릭)
+        function rollChallenger() {
+            let nextChallenger;
+            do {
+                nextChallenger = Math.floor(Math.random() * 4) + 1;
+            } while (nextChallenger === challengerNumber); // 매 롤링 시 반드시 변경되게 처리
+            
+            challengerNumber = nextChallenger;
+            const numEl = document.getElementById("challenger-num");
+            numEl.innerText = challengerNumber;
+            
+            // 귀여운 피드백 애니메이션 부여
+            numEl.classList.remove("animate-[bounce_1s_infinite]");
+            void numEl.offsetWidth; // reflow 트리거
+            numEl.classList.add("animate-[bounce_1s_infinite]");
+        }
+
+        // 완전히 새로운 임의의 문제 호출 (복원추출 무제한 랜덤화)
+        function nextQuestion() {
+            let nextIndex;
+            // 직전과 같은 문제가 연속으로 걸리지 않게 방지하는 스마트 랜덤 필터 적용
+            do {
+                nextIndex = Math.floor(Math.random() * problemsData.length);
+            } while (nextIndex === currentProblemIndex && problemsData.length > 1);
+
+            currentProblemIndex = nextIndex;
+            isAnswerVisible = false;
+            solvedCount++;
+
+            // 정답 패널 원위치 가리기
+            const answerBox = document.getElementById("katex-answer-box");
+            answerBox.className = "w-full text-center py-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl text-2xl font-bold text-emerald-700 transition-all duration-300 opacity-0 transform translate-y-4 pointer-events-none";
+            document.getElementById("toggle-ans-btn").innerText = "정답 확인 (Space)";
+
+            updateCardUI();
+        }
+
+        // 대시보드 및 카드에 정보 표시
+        function updateCardUI() {
+            const currentProb = problemsData[currentProblemIndex];
+
+            // 수식 및 콘텐츠 노출
+            const questionBox = document.getElementById("katex-question-box");
+            const answerBox = document.getElementById("katex-answer-box");
+            
+            questionBox.innerHTML = `$$${currentProb.mathQ}$$`;
+            answerBox.innerHTML = `$$${currentProb.mathA}$$`;
+
+            // 상단 횟수 정보 및 통계 바인딩
+            document.getElementById("stat-solved-count").innerText = solvedCount;
+            document.getElementById("main-progress-text").innerText = `현재 ${solvedCount}번째 도전 수식`;
+
+            // KaTeX 다시 렌더링
+            renderMath();
+        }
+
+        // 정답 패널 토글 동작
+        function toggleAnswer() {
+            const answerBox = document.getElementById("katex-answer-box");
+            const toggleBtn = document.getElementById("toggle-ans-btn");
+
+            if (!isAnswerVisible) {
+                // 노출
+                answerBox.className = "w-full text-center py-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl text-2xl font-bold text-emerald-700 transition-all duration-300 opacity-100 transform translate-y-0";
+                toggleBtn.innerText = "정답 숨기기 (Space)";
+                isAnswerVisible = true;
+            } else {
+                // 숨김
+                answerBox.className = "w-full text-center py-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl text-2xl font-bold text-emerald-700 transition-all duration-300 opacity-0 transform translate-y-4 pointer-events-none";
+                toggleBtn.innerText = "정답 확인 (Space)";
+                isAnswerVisible = false;
+            }
+        }
+
+        // 프로그램 초기 구성 셋업
+        function resetAll() {
+            solvedCount = 0;
+            currentProblemIndex = -1;
+            
+            // 메모장 클리어
+            clearMemo();
+
+            // 도전자 롤링
+            rollChallenger();
+
+            // 타이머 작동
+            startTimer();
+
+            // 최초 첫 문제 매칭
+            nextQuestion();
+        }
+
+        // 메모장 클리어
+        function clearMemo() {
+            document.getElementById("scratchpad").value = "";
+        }
+
+        // PC에 최적화된 키보드 숏컷 매핑 바인딩
+        document.addEventListener("keydown", function(event) {
+            // 메모장 영역에 포커스가 있을 때는 단축키 억제
+            if (document.activeElement.tagName === "TEXTAREA") {
+                return;
+            }
+
+            switch(event.code) {
+                case "Space":
+                    event.preventDefault(); // 스페이스바 브라우저 스크롤 현상 차단
+                    toggleAnswer();
+                    break;
+                case "Enter":
+                case "ArrowRight":
+                    event.preventDefault();
+                    nextQuestion();
+                    break;
+                case "KeyC":
+                    // 도전자 독립 랜덤 체인지 (C키)
+                    rollChallenger();
+                    break;
+            }
+        });
+
+        // 로드 즉시 작동 시작
+        window.onload = function() {
+            resetAll();
+        };
+    </script>
+</body>
+</html>
